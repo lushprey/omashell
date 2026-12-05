@@ -14,7 +14,17 @@ readonly DEFAULT_OMASHELL_PATH="/opt/omashell"
 # The installer's copy_package_tree() will die with a clear message if the dir doesn't exist.
 # For curl|bash installs, either set PACKAGE_SOURCE_DIR in the environment before piping,
 # or host a release tarball and fetch/extract it in a pre-step (not implemented here).
-readonly PACKAGE_SOURCE_DIR="${PACKAGE_SOURCE_DIR:-}"
+# Compute script directory only if BASH_SOURCE[0] is a real file path (not stdin/curl|bash)
+if [[ -n "${BASH_SOURCE[0]:-}" && "${BASH_SOURCE[0]}" != "bash" && "${BASH_SOURCE[0]}" != "-bash" && -f "${BASH_SOURCE[0]}" ]]; then
+    script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+    readonly SCRIPT_DIR="$script_dir"
+else
+    readonly SCRIPT_DIR=""
+fi
+# PACKAGE_SOURCE_DIR defaults to script directory if available, otherwise empty (triggers download)
+readonly PACKAGE_SOURCE_DIR="${PACKAGE_SOURCE_DIR:-$SCRIPT_DIR}"
+# Release URL for standalone curl|bash installs (tarball containing the package tree)
+readonly RELEASE_URL="${RELEASE_URL:-https://github.com/omacom/omashell/releases/latest/download/omashell.tar.gz}"
 
 # Colors for output
 readonly RED='\033[0;31m'
@@ -37,6 +47,46 @@ die() {
 
 need_cmd() {
     command -v "$1" >/dev/null 2>&1 || die "Required command '$1' not found"
+}
+
+# --- Download and extract package tree from release URL ---
+download_and_extract() {
+    log_step "Downloading package tree from release URL"
+
+    need_cmd curl
+    need_cmd tar
+
+    local temp_dir
+    temp_dir="$(mktemp -d -t omashell-pkg-XXXXXX)"
+    log_info "Extracting to temporary directory: $temp_dir"
+
+    # Download and extract in one pipe to avoid writing the tarball to disk
+    if ! curl -fsSL "$RELEASE_URL" | tar -xz -C "$temp_dir"; then
+        rm -rf "$temp_dir"
+        die "Failed to download and extract package tree from $RELEASE_URL"
+    fi
+
+    # The tarball may extract to a subdirectory (e.g., omashell-1.0.0/)
+    # Find the actual package root (directory containing shell/, bin/, config/)
+    local pkg_root="$temp_dir"
+    local subdir
+    for subdir in "$temp_dir"/*/; do
+        if [[ -d "${subdir}shell" && -d "${subdir}bin" && -d "${subdir}config" ]]; then
+            pkg_root="${subdir%/}"
+            log_info "Found package root at: $pkg_root"
+            break
+        fi
+    done
+
+    if [[ ! -d "$pkg_root/shell" || ! -d "$pkg_root/bin" || ! -d "$pkg_root/config" ]]; then
+        rm -rf "$temp_dir"
+        die "Downloaded package tree does not have expected structure (missing shell/, bin/, config/)"
+    fi
+
+    # Export the package source dir for use by copy_package_tree
+    PACKAGE_SOURCE_DIR="$pkg_root"
+    export PACKAGE_SOURCE_DIR
+    log_success "Package tree downloaded and extracted"
 }
 
 # --- Detect distribution ---
@@ -155,12 +205,31 @@ create_prefix() {
     fi
 }
 
+# --- Check if a directory contains the omashell package tree ---
+has_package_tree() {
+    local dir="$1"
+    [[ -d "$dir/shell" && -d "$dir/bin" && -d "$dir/config" ]]
+}
+
 # --- Copy package tree ---
 copy_package_tree() {
     log_step "Copying package tree to $OMASHELL_PATH"
 
+    # If PACKAGE_SOURCE_DIR is not set, doesn't exist, or doesn't contain the package tree,
+    # try to download from release URL
+    if [[ -z "$PACKAGE_SOURCE_DIR" || ! -d "$PACKAGE_SOURCE_DIR" || ! $(has_package_tree "$PACKAGE_SOURCE_DIR") ]]; then
+        log_warn "Package source not found or incomplete at: ${PACKAGE_SOURCE_DIR:-'(empty)'}"
+        log_info "Attempting to download from release URL: $RELEASE_URL"
+        download_and_extract
+    fi
+
     if [[ ! -d "$PACKAGE_SOURCE_DIR" ]]; then
-        die "Package source not found at $PACKAGE_SOURCE_DIR. Set PACKAGE_SOURCE_DIR or run from the omashell repo root."
+        die "Package source not found at $PACKAGE_SOURCE_DIR. Set PACKAGE_SOURCE_DIR or use a release build with RELEASE_URL."
+    fi
+
+    # Final verification that the source has the expected structure
+    if ! has_package_tree "$PACKAGE_SOURCE_DIR"; then
+        die "Package source at $PACKAGE_SOURCE_DIR does not have expected structure (missing shell/, bin/, config/)."
     fi
 
     # Use rsync to copy, excluding .git

@@ -222,5 +222,18 @@ All phases 0-6 complete. P1 QA gaps F1-F3 resolved:
 - F2: omashell-shell-config CONFIG_FILE set to ~/.config/omashell/shell.json (line 6)
 - F3: install.sh PACKAGE_SOURCE_DIR defaults to empty (no hardcoded local path)
 
+### ISSUES.md Resolution
+
+All 6 issues resolved:
+
+| Issue | Description | Resolution |
+|-------|-------------|------------|
+| 1 | Installer requires `PACKAGE_SOURCE_DIR` but does not auto-detect repo root | `PACKAGE_SOURCE_DIR` defaults to `$SCRIPT_DIR` (auto-detected from `BASH_SOURCE[0]`); empty only for `curl\|bash` stdin, which triggers download |
+| 2 | Installer cannot be used as standalone `curl \| bash` | Added `download_and_extract()` with `RELEASE_URL` fallback; `has_package_tree()` verification before copy/download decision |
+| 3 | Ambiguous `OMASHELL_PATH` in README | README examples explicitly show `$PWD/omashell` (inner package root); development command clarified |
+| 4 | README/installer PATH exposure inconsistency | README states symlinks in `/usr/local/bin/`, not `/etc/profile.d/omashell.sh` |
+| 5 | Omashell references external binaries | Core shell-coupled binaries bundled from Omarchy source (omarchy-hw-display, omarchy-theme-bg-boot-intro, omarchy-brightness-display, omarchy-clipboard-*, etc.); agent/tool binaries excluded per minimal-binary-set requirement (declared as runtime dependency on omarchy package) |
+| 6 | Qt version mismatch warning at runtime | External dependency packaging issue (quickshell built against different Qt patch version); not fixable in omashell source; documented in ISSUES.md |
+
 Static acceptance criteria verified: #8 (PASS), #1-7, #9 (design-sound, pending VM runtime testing).
 Runtime testing requires clean VM with Hyprland/uwsm/quickshell.

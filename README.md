@@ -61,7 +61,7 @@ curl -fsSL https://raw.githubusercontent.com/your-repo/omashell/main/install.sh 
 bash install.sh
 ```
 
-The installer is idempotent — safe to re-run. It installs omashell to `/opt/omashell/` (overridable with `OMASHELL_PATH`) and exposes the `bin/` directory on PATH via `/usr/local/bin` symlinks.
+The installer is idempotent — safe to re-run. It installs omashell to `/opt/omashell/` (overridable with `OMASHELL_PATH`) and exposes the `bin/` directory on PATH by creating symlinks in `/usr/local/bin/` (one per executable in `bin/`). It does not use `/etc/profile.d/omashell.sh`.
 
 ### Packages and dependencies installed
 
@@ -101,7 +101,8 @@ cd omashell
 # Install the dependencies listed above for your distro (manually or via install.sh)
 
 # Point omashell at the checkout and launch
-export OMASHELL_PATH="$PWD"
+# OMASHELL_PATH must point to the directory containing shell/, bin/, config/ (the inner package root)
+export OMASHELL_PATH="$PWD/omashell"
 quickshell -n -p "$OMASHELL_PATH/shell"
 ```
 
@@ -114,6 +115,7 @@ The shell expects a Hyprland compositor and the Quickshell runtime.
 To run the shell from a development checkout:
 
 ```bash
-export OMASHELL_PATH=/path/to/omashell
+# OMASHELL_PATH must point to the directory containing shell/, bin/, config/ (the inner package root)
+export OMASHELL_PATH=/path/to/omashell/omashell
 quickshell -n -p "$OMASHELL_PATH/shell"
 ```
