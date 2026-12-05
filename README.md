@@ -53,13 +53,13 @@ The `omarchy-*` wrappers in `bin/` delegate to their `omashell-*` counterparts, 
 Install omashell in one line:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/your-repo/omashell/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/main/install.sh | bash
 ```
 
 Or download and run it manually:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/your-repo/omashell/main/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/main/install.sh -o install.sh
 bash install.sh
 ```
 
@@ -96,8 +96,8 @@ You need `sudo` (or root) for system package installation and writing to `/opt/o
 omashell is a QML + shell script package, so there is no traditional compilation step for omashell itself. To run it from a source checkout without the installer:
 
 ```bash
-# Clone the repository (replace your-repo with your fork or the upstream repository)
-git clone https://github.com/your-repo/omashell.git
+# Clone the repository
+git clone https://github.com/lushprey/omashell.git
 cd omashell
 
 # Install the dependencies listed above for your distro (manually or via install.sh)
