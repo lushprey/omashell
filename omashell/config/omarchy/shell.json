@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "idle": {
+    "screensaver": 150,
+    "lock": 300
+  },
+  "bar": {
+    "position": "top",
+    "background": "none",
+    "layout": {
+      "left": [{ "id": "omarchy.menu" }, { "id": "omarchy.workspaces" }],
+      "centerBegin": [],
+      "center": [{ "id": "omarchy.clock", "format": "dddd HH:mm" }],
+      "centerEnd": [],
+      "right": [{ "id": "omarchy.audio" }]
+    }
+  },
+  "plugins": []
+}
