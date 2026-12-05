@@ -167,8 +167,13 @@ def main():
   loop = GLib.MainLoop()
   main_loop = loop
 
+  # Register the ScreenSaver interface on both paths
   for path in PATHS:
-    connection.register_object(path, INTERFACE, on_method_call)
+    try:
+      connection.register_object(path, INTERFACE, on_method_call)
+    except GLib.Error as e:
+      print(f"Warning: Failed to register ScreenSaver at {path}: {e}", file=sys.stderr)
+
   connection.signal_subscribe(
     "org.freedesktop.DBus",
     "org.freedesktop.DBus",
@@ -179,12 +184,12 @@ def main():
     on_name_owner_changed,
   )
 
-  # Without DO_NOT_QUEUE a replacement shell restarting before the old helper
-  # sees its pipe close queues for the name instead of failing to acquire it.
+  # Use DO_NOT_QUEUE to fail fast if another screensaver inhibitor owns the name.
+  # This avoids exit code 2 when conflicting with gnome-screensaver, xdg-screensaver, etc.
   Gio.bus_own_name_on_connection(
     connection,
     NAME,
-    Gio.BusNameOwnerFlags.NONE,
+    Gio.BusNameOwnerFlags.DO_NOT_QUEUE,
     on_name_acquired,
     on_name_lost,
   )

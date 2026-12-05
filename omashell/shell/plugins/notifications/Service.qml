@@ -1445,6 +1445,11 @@ Item {
 
   // ------------------------------------------------------------- server
   NotificationServer {
+    property bool serverAvailable: true
+    onError: function(error) {
+      console.warn("NotificationServer error:", error)
+      serverAvailable = false
+    }
     id: server
     keepOnReload: false
     imageSupported: true

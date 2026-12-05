@@ -105,9 +105,12 @@ BarWidget {
 
   function focusWorkspace(id) {
     if (root.blockOf(id) === root.block) {
-      root.dispatch("o.workspaces.focus(" + root.slotOf(id) + ", \"" + root.monitorName + "\")")
+      // Ensure Hyprland's 'o' global is initialized before using o.workspaces.focus.
+      // The 'o' global is defined in omarchy's hyprland config (monitor-workspaces.lua).
+      // If not yet loaded, fall back to standard hl.dsp.focus dispatch.
+      root.dispatch("(o and o.workspaces and o.workspaces.focus(" + root.slotOf(id) + ", \"" + root.monitorName + "\")) or hl.dsp.focus({ workspace = \"" + (root.block * root.slots + root.slotOf(id)) + "\" })")
     } else {
-      root.dispatch("hl.dsp.focus({ workspace = \"" + id + "\" })")
+      root.dispatch("hl.dsp.focus({ workspace = \"" + id + "\" }")")
     }
   }
 

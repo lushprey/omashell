@@ -574,6 +574,9 @@ Item {
     id: themeNameFile
     path: root.stateHome + "/omarchy/current/theme.name"
     watchChanges: true
+    printErrors: false
+    // Default to empty string if theme file doesn't exist yet
+    onLoadFailed: function(error) { text = "" }
     onFileChanged: {
       reload()
       root.backgroundRowsGeneration += 1

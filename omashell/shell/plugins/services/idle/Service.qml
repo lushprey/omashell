@@ -344,7 +344,7 @@ Item {
     onExited: function(exitCode, exitStatus) {
       root.logEvent("process-exit", "screensaver-inhibit exitCode=" + exitCode + " status=" + exitStatus)
       root.appInhibitors = []
-      if (exitCode !== 78) screensaverInhibitRestart.restart()
+      if (exitCode !== 78 && exitCode !== 0) screensaverInhibitRestart.restart()
     }
   }
 

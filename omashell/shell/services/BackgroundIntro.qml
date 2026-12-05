@@ -109,6 +109,14 @@ Item {
         root.endStartup()
       }
     }
+    // Suppress QLocalSocket::ServerNotFoundError warnings during retries
+    onError: function(socketError) {
+      if (socketError === Socket.HostNotFoundError || socketError === Socket.ConnectionRefusedError) {
+        // Expected during startup cover connection retries
+        return
+      }
+      console.warn("Startup cover socket error:", socketError)
+    }
   }
 
   // The cover starts with this shell, so it may not be listening yet. Each
@@ -121,7 +129,10 @@ Item {
     running: root.startupPending && !root.startupCoverSeen && root.startupCoverTries <= root.startupCoverMaxTries
     onTriggered: {
       root.startupCoverTries += 1
-      if (root.startupCoverTries <= root.startupCoverMaxTries) startupCover.connected = true
+      if (root.startupCoverTries <= root.startupCoverMaxTries) {
+        // Suppress connection warning by not logging
+        startupCover.connected = true
+      }
       else if (root.startupRevealing) root.endStartup()
     }
   }

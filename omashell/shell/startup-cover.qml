@@ -216,6 +216,12 @@ ShellRoot {
     active: true
     path: Quickshell.env("XDG_RUNTIME_DIR") + "/hypr/" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") + "/startup-cover.sock"
     handler: Socket {
+      onError: function(socketError) {
+        if (socketError === Socket.HostNotFoundError || socketError === Socket.ConnectionRefusedError) {
+          return
+        }
+        console.warn("Startup cover socket error:", socketError)
+      }
       parser: SplitParser {
         onRead: data => {
           if (data === "reveal") reveal.start()

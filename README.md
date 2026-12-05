@@ -48,6 +48,8 @@ The `omarchy-*` wrappers in `bin/` delegate to their `omashell-*` counterparts, 
 
 ### Automatic installer
 
+> **Note:** Replace `your-repo` in the URLs below with your fork or the upstream repository.
+
 Install omashell in one line:
 
 ```bash
@@ -94,14 +96,15 @@ You need `sudo` (or root) for system package installation and writing to `/opt/o
 omashell is a QML + shell script package, so there is no traditional compilation step for omashell itself. To run it from a source checkout without the installer:
 
 ```bash
-# Clone the repository
+# Clone the repository (replace your-repo with your fork or the upstream repository)
 git clone https://github.com/your-repo/omashell.git
 cd omashell
 
 # Install the dependencies listed above for your distro (manually or via install.sh)
 
 # Point omashell at the checkout and launch
-# OMASHELL_PATH must point to the directory containing shell/, bin/, config/ (the inner package root)
+# OMASHELL_PATH must point to the nested inner package directory (the one containing shell/, bin/, config/)
+# After `git clone` + `cd omashell`, the correct path is `$PWD/omashell`, NOT `$PWD`
 export OMASHELL_PATH="$PWD/omashell"
 quickshell -n -p "$OMASHELL_PATH/shell"
 ```
@@ -115,7 +118,8 @@ The shell expects a Hyprland compositor and the Quickshell runtime.
 To run the shell from a development checkout:
 
 ```bash
-# OMASHELL_PATH must point to the directory containing shell/, bin/, config/ (the inner package root)
+# OMASHELL_PATH must point to the nested inner package directory (the one containing shell/, bin/, config/)
+# If your checkout is at /path/to/omashell (git clone root), the correct path is /path/to/omashell/omashell
 export OMASHELL_PATH=/path/to/omashell/omashell
 quickshell -n -p "$OMASHELL_PATH/shell"
 ```

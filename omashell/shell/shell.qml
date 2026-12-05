@@ -1,4 +1,3 @@
-//@ pragma OmarchyLoadPatch
 import QtQuick
 import QtQml.Models
 import Quickshell
@@ -1838,7 +1837,9 @@ ShellRoot {
     id: shortcutsFile
     path: shell.omashellPath + "/default/omarchy/shortcuts"
     watchChanges: true
+    printErrors: false
     onFileChanged: reload()
+    onLoadFailed: function(error) { console.debug("shortcuts file not found, using empty config: " + error) }
   }
 
   // qmllint disable unresolved-type required
@@ -1875,6 +1876,12 @@ ShellRoot {
     path: shell.ipcSocketPath
 
     handler: Socket {
+      onError: function(socketError) {
+        if (socketError === Socket.HostNotFoundError || socketError === Socket.ConnectionRefusedError) {
+          return
+        }
+        console.warn("IPC socket error:", socketError)
+      }
       id: connection
 
       parser: SplitParser {

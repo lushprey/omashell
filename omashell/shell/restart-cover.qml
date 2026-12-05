@@ -60,6 +60,12 @@ ShellRoot {
     active: covers.instances.length > 0 && covers.instances.every(cover => cover.captured)
     path: Quickshell.env("XDG_RUNTIME_DIR") + "/hypr/" + Quickshell.env("HYPRLAND_INSTANCE_SIGNATURE") + "/restart-cover.sock"
     handler: Socket {
+      onError: function(socketError) {
+        if (socketError === Socket.HostNotFoundError || socketError === Socket.ConnectionRefusedError) {
+          return
+        }
+        console.warn("Restart cover socket error:", socketError)
+      }
       parser: SplitParser {
         onRead: reveal.start()
       }

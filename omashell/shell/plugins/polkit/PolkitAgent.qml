@@ -365,6 +365,18 @@ Item {
   }
 
   PolkitAgent {
+    property bool registrationFailed: false
+    onIsRegisteredChanged: {
+      if (isRegistered) {
+        console.log("omarchy polkit agent registered")
+        registrationFailed = false
+      } else {
+        console.warn("omarchy polkit agent is not registered; another agent may be running")
+        registrationFailed = true
+        // Graceful degradation: dismiss any pending auth dialog
+        if (root.dialogVisible) root.dismissPolkit()
+      }
+    }
     id: polkitAgent
     path: "/org/omarchy/PolkitAgent"
 

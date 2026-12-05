@@ -1,0 +1,32 @@
+#!/bin/bash
+
+# Initializes clipboard history file and runs sweep on existing history.
+# Invoked with: omarchy-clipboard-init <history_path> <image_dir> <sweep_script>
+
+set -o pipefail
+umask 077
+
+file=${1:-}
+dir=${2:-}
+sweep=${3:-}
+
+[[ -n $file && -n $dir && -n $sweep ]] || exit 1
+
+mkdir -p -- "$(dirname -- "$file")" || true
+if [[ -L $file ]]; then rm -f -- "$file"; fi
+
+had_history=0
+if [[ -f $file ]]; then
+  chmod 600 -- "$file"
+  had_history=1
+elif [[ ! -e $file ]]; then
+  printf '[]\n' >"$file"
+fi
+
+# Kill any stale wl-paste watchers from previous runs
+pkill -f 'wl-paste .*--watch .*/shell/plugins/clipboard/capture\.sh' || true
+
+# Sweep orphaned images if we had existing history
+if (( had_history )) && [[ -d $dir ]]; then
+  "$sweep" "$file" "$dir" || true
+fi
