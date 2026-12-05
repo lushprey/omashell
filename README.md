@@ -53,13 +53,13 @@ The `omarchy-*` wrappers in `bin/` delegate to their `omashell-*` counterparts, 
 Install omashell in one line:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/master/install.sh | bash
 ```
 
 Or download and run it manually:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/main/install.sh -o install.sh
+curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/master/install.sh -o install.sh
 bash install.sh
 ```
 
