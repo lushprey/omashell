@@ -130,7 +130,11 @@ fi
 # --------------------------------------------------------------------------- dependencies
 log "installing runtime dependencies"
 DEPS=(quickshell hyprland jq socat inotify-tools util-linux systemd polkit bash coreutils sudo)
-run pacman -Syu --needed --noconfirm "${DEPS[@]}"
+# Do not pass --noconfirm: pacman must be able to prompt the user about
+# package conflicts (e.g. quickshell vs quickshell-git) instead of aborting.
+# -Sy --needed syncs databases and installs only missing deps, without
+# forcing a full system upgrade that could create more conflicts.
+run pacman -Sy --needed "${DEPS[@]}"
 
 # --------------------------------------------------------------------------- locate the shell tree
 if [[ -z $TREE_DIR ]]; then
