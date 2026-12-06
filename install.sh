@@ -10,6 +10,10 @@
 # Fan-made project: not affiliated with or endorsed by the Omarchy project.
 # Upstream Omarchy is bundled unmodified under its MIT license; see NOTICE.
 
+if [ -z "${BASH_VERSION:-}" ]; then
+  exec bash -s -- "$@"
+fi
+
 set -euo pipefail
 
 # --------------------------------------------------------------------------- install locations
@@ -21,7 +25,7 @@ ENV_D="/etc/environment.d/omarshell.conf"
 MANIFEST_DIR="/var/lib/omarshell"
 MANIFEST="$MANIFEST_DIR/install-manifest"
 UNINSTALL_CMD="/usr/bin/omarshell-uninstall"
-TREE_URL_DEFAULT="https://github.com/lushprey/omashell.git"
+TREE_URL_DEFAULT="https://github.com/lushprey/omashell/archive/refs/heads/main.tar.gz"
 
 DRY_RUN=0
 YES=0
@@ -32,6 +36,7 @@ log()   { printf '[omashell] %s\n' "$*"; }
 err()   { printf '[omashell] error: %s\n' "$*" >&2; }
 fail()  { err "$*"; exit 1; }
 note()  { printf '     %s\n' "$*"; }
+warn()  { printf '[omashell] warning: %s\n' "$*"; }
 
 # --------------------------------------------------------------------------- parse args
 while (( $# > 0 )); do
@@ -104,9 +109,15 @@ Upstream Omarchy (MIT) is bundled unmodified; see NOTICE.
 
 EOF
 
+# Confirmation: skip when --yes is given, or when stdin is not a TTY
+# (e.g. piped via curl | sh — the user explicitly chose to run it).
 if (( !YES && !DRY_RUN )); then
-  read -rp "Continue with installation? [y/N] " ans
-  [[ ${ans,,} == "y" || ${ans,,} == "yes" ]] || fail "installation cancelled"
+  if [[ -t 0 ]]; then
+    read -rp "Continue with installation? [y/N] " ans
+    [[ ${ans,,} == "y" || ${ans,,} == "yes" ]] || fail "installation cancelled"
+  else
+    log "stdin is not a terminal; proceeding non-interactively"
+  fi
 fi
 
 # --------------------------------------------------------------------------- distro check
@@ -124,7 +135,30 @@ fi
 # --------------------------------------------------------------------------- dependencies
 log "installing runtime dependencies"
 DEPS=(quickshell hyprland jq socat inotify-tools util-linux systemd polkit bash coreutils sudo)
-run pacman -Syu --needed --noconfirm "${DEPS[@]}"
+
+# Install dependencies one at a time. If pacman reports a package conflict,
+# skip only that package, warn, and continue with the rest.
+for dep in "${DEPS[@]}"; do
+  log "checking dependency: $dep"
+
+  set +e
+  pacman_output=$(pacman -Sy --needed --noconfirm "$dep" 2>&1)
+  pacman_status=$?
+  set -e
+
+  if (( pacman_status == 0 )); then
+    continue
+  fi
+
+  printf '%s\n' "$pacman_output"
+
+  if printf '%s\n' "$pacman_output" | grep -Eiq 'conflict|conflicting packages|are in conflict|conflicts with'; then
+    warn "Skipping '$dep' because pacman reported a package conflict."
+    warn "Continuing with the remaining dependencies."
+  else
+    fail "could not install dependency '$dep' (see pacman output above)"
+  fi
+done
 
 # --------------------------------------------------------------------------- locate the shell tree
 if [[ -z $TREE_DIR ]]; then
@@ -133,7 +167,7 @@ if [[ -z $TREE_DIR ]]; then
     TREE_DIR="$SCRIPT_DIR"
   fi
 fi
-if [[ -z $TREE_DIR && -n $TREE_URL && $TREE_URL != "$TREE_URL_DEFAULT" && ! $DRY_RUN ]]; then
+if [[ -z $TREE_DIR && -n $TREE_URL && ! $DRY_RUN ]]; then
   log "no local tree found; downloading from $TREE_URL"
   tmp="$(mktemp -d)"
   run curl -fsSL "$TREE_URL" -o "$tmp/tree.tar.gz"
