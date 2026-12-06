@@ -130,11 +130,33 @@ fi
 # --------------------------------------------------------------------------- dependencies
 log "installing runtime dependencies"
 DEPS=(quickshell hyprland jq socat inotify-tools util-linux systemd polkit bash coreutils sudo)
-# Do not pass --noconfirm: pacman must be able to prompt the user about
-# package conflicts (e.g. quickshell vs quickshell-git) instead of aborting.
-# -Sy --needed syncs databases and installs only missing deps, without
-# forcing a full system upgrade that could create more conflicts.
-run pacman -Sy --needed "${DEPS[@]}"
+
+if (( DRY_RUN )); then
+  note "[dry-run] pacman -Sy --needed ${DEPS[*]}"
+elif [[ -t 0 ]]; then
+  # Interactive terminal: pacman can prompt about conflicts, so the user decides.
+  pacman -Sy --needed "${DEPS[@]}"
+else
+  # Non-interactive (piped via curl | sh): pacman cannot prompt about conflicts.
+  # Capture output so we can report conflicts clearly instead of a raw failure.
+  set +e
+  pacman_output=$(pacman -Sy --needed "${DEPS[@]}" 2>&1)
+  pacman_status=$?
+  set -e
+
+  if (( pacman_status != 0 )); then
+    printf '%s\n' "$pacman_output"
+    if printf '%s\n' "$pacman_output" | grep -q "are in conflict"; then
+      err "Package conflict detected. pacman cannot resolve it without a terminal."
+      err "Resolve it manually, then re-run the installer:"
+      err "  1. Remove or downgrade the conflicting package (see pacman output above)"
+      err "  2. Re-run: curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/dev/install.sh | sudo sh"
+    else
+      err "Dependency installation failed (see pacman output above)."
+    fi
+    exit $pacman_status
+  fi
+fi
 
 # --------------------------------------------------------------------------- locate the shell tree
 if [[ -z $TREE_DIR ]]; then
