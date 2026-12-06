@@ -5,7 +5,7 @@
 # Installs the Omashell shell runtime (a fan-made, unmodified extraction of the
 # Omarchy shell) on Arch Linux.
 #
-#   curl -fsSL <omashell-install-url> | sh
+#   curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/main/install.sh | sh
 #
 # Fan-made project: not affiliated with or endorsed by the Omarchy project.
 # Upstream Omarchy is bundled unmodified under its MIT license; see NOTICE.
@@ -21,7 +21,7 @@ ENV_D="/etc/environment.d/omarshell.conf"
 MANIFEST_DIR="/var/lib/omarshell"
 MANIFEST="$MANIFEST_DIR/install-manifest"
 UNINSTALL_CMD="/usr/bin/omarshell-uninstall"
-TREE_URL_DEFAULT="https://github.com/omashell/omashell/releases/latest/download/omashell-tree.tar.gz"
+TREE_URL_DEFAULT="https://github.com/lushprey/omashell.git"
 
 DRY_RUN=0
 YES=0
