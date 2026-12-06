@@ -5,7 +5,7 @@
 # Installs the Omashell shell runtime (a fan-made, unmodified extraction of the
 # Omarchy shell) on Arch Linux.
 #
-#   curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/dev/install.sh | sudo bash
+#   curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/main/install.sh | sh
 #
 # Fan-made project: not affiliated with or endorsed by the Omarchy project.
 # Upstream Omarchy is bundled unmodified under its MIT license; see NOTICE.
@@ -129,71 +129,60 @@ if [[ -r /etc/os-release ]]; then
 fi
 
 # --------------------------------------------------------------------------- dependencies
-log "checking runtime dependencies"
-DEPS=(hyprland jq socat inotify-tools util-linux systemd polkit bash coreutils sudo)
+log "installing runtime dependencies"
+DEPS=(quickshell hyprland jq socat inotify-tools util-linux systemd polkit bash coreutils sudo)
 
-# quickshell and quickshell-git conflict. Keep the user's installed variant.
-if pacman -Qq quickshell-git >/dev/null 2>&1; then
-  log "quickshell-git is already installed; preserving it and skipping quickshell"
-elif pacman -Qq quickshell >/dev/null 2>&1; then
-  log "quickshell is already installed"
-else
-  DEPS+=(quickshell)
-fi
+# Install dependencies one at a time. If pacman reports a package conflict,
+# skip only that package, warn, and continue with the rest.
+for dep in "${DEPS[@]}"; do
+  log "checking dependency: $dep"
 
-if (( DRY_RUN )); then
-  note "[dry-run] pacman -S --needed ${DEPS[*]}"
-else
-  # Do not use -Sy by itself: on Arch this can create an unsupported partial upgrade.
-  if [[ -t 0 ]]; then
-    pacman -S --needed "${DEPS[@]}" || fail "dependency installation failed; no files were installed"
-  else
-    pacman --noconfirm -S --needed "${DEPS[@]}" || fail "dependency installation failed; no files were installed"
+  set +e
+  pacman_output=$(pacman -Sy --needed --noconfirm "$dep" 2>&1)
+  pacman_status=$?
+  set -e
+
+  if (( pacman_status == 0 )); then
+    continue
   fi
-fi
 
-# --------------------------------------------------------------------------- locate or download the shell tree
+  printf '%s\n' "$pacman_output"
+
+  if printf '%s\n' "$pacman_output" | grep -Eiq 'conflict|conflicting packages|are in conflict|conflicts with'; then
+    warn "Skipping '$dep' because pacman reported a package conflict."
+    warn "Continuing with the remaining dependencies."
+  else
+    fail "could not install dependency '$dep' (see pacman output above)"
+  fi
+done
+
+# --------------------------------------------------------------------------- locate the shell tree
 if [[ -z $TREE_DIR ]]; then
   SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]:-$0}")" && pwd)"
   if [[ -d $SCRIPT_DIR/bin && -d $SCRIPT_DIR/shell ]]; then
     TREE_DIR="$SCRIPT_DIR"
   fi
 fi
-
-# A curl | sudo bash invocation has no useful script directory. Download the
-# matching repository archive instead of assuming the tree is beside install.sh.
-if [[ -z $TREE_DIR && ! $DRY_RUN ]]; then
-  log "downloading Omashell source tree from $TREE_URL"
+if [[ -z $TREE_DIR && -n $TREE_URL && $TREE_URL != "$TREE_URL_DEFAULT" && ! $DRY_RUN ]]; then
+  log "no local tree found; downloading from $TREE_URL"
   tmp="$(mktemp -d)"
-  trap 'rm -rf -- "${tmp:-}"' EXIT
-  command -v curl >/dev/null 2>&1 || fail "curl is required to download the Omashell tree"
-  command -v tar >/dev/null 2>&1 || fail "tar is required to extract the Omashell tree"
-  curl -fL --retry 3 "$TREE_URL" -o "$tmp/tree.tar.gz" ||
-    fail "could not download the Omashell source archive"
-  tar -xzf "$tmp/tree.tar.gz" -C "$tmp" ||
-    fail "could not extract the Omashell source archive"
-
-  # GitHub archives contain a versioned top-level directory.
-  for candidate in "$tmp"/*; do
-    if [[ -d $candidate/bin && -d $candidate/shell ]]; then
-      TREE_DIR="$candidate"
-      break
-    fi
-  done
-fi
-
-if [[ -z $TREE_DIR ]]; then
-  if (( DRY_RUN )); then
-    note "[dry-run] would download source tree from $TREE_URL"
+  run curl -fsSL "$TREE_URL" -o "$tmp/tree.tar.gz"
+  run tar -xzf "$tmp/tree.tar.gz" -C "$tmp"
+  if [[ -d $tmp/bin && -d $tmp/shell ]]; then
+    TREE_DIR="$tmp"
+  elif [[ -d $tmp/omashell/bin && -d $tmp/omashell/shell ]]; then
+    TREE_DIR="$tmp/omashell"
   else
-    fail "no valid Omashell tree found; pass --tree DIR or --url ARCHIVE_URL"
+    fail "downloaded tree does not contain bin/ and shell/"
   fi
 fi
-
-if [[ -n $TREE_DIR && ( ! -d $TREE_DIR/bin || ! -d $TREE_DIR/shell ) ]]; then
-  fail "invalid Omashell tree at '$TREE_DIR' (expected bin/ and shell/)"
+if [[ -z $TREE_DIR ]]; then
+  if (( DRY_RUN )); then
+    note "[dry-run] would use shell tree: ${TREE_DIR:-<auto-detect or --tree>}"
+  else
+    fail "no omashell tree found (pass --tree DIR or set OMASHELL_TREE_URL)"
+  fi
 fi
-
 log "using shell tree: $TREE_DIR"
 
 # --------------------------------------------------------------------------- deploy the tree
