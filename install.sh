@@ -32,6 +32,7 @@ log()   { printf '[omashell] %s\n' "$*"; }
 err()   { printf '[omashell] error: %s\n' "$*" >&2; }
 fail()  { err "$*"; exit 1; }
 note()  { printf '     %s\n' "$*"; }
+warn()  { printf '[omashell] warning: %s\n' "$*"; }
 
 # --------------------------------------------------------------------------- parse args
 while (( $# > 0 )); do
@@ -138,7 +139,8 @@ elif [[ -t 0 ]]; then
   pacman -Sy --needed "${DEPS[@]}"
 else
   # Non-interactive (piped via curl | sh): pacman cannot prompt about conflicts.
-  # Capture output so we can report conflicts clearly instead of a raw failure.
+  # Run it, show any conflicts as a warning, but keep going — the shell may
+  # still work if the conflicting package is already present.
   set +e
   pacman_output=$(pacman -Sy --needed "${DEPS[@]}" 2>&1)
   pacman_status=$?
@@ -147,14 +149,14 @@ else
   if (( pacman_status != 0 )); then
     printf '%s\n' "$pacman_output"
     if printf '%s\n' "$pacman_output" | grep -q "are in conflict"; then
-      err "Package conflict detected. pacman cannot resolve it without a terminal."
-      err "Resolve it manually, then re-run the installer:"
-      err "  1. Remove or downgrade the conflicting package (see pacman output above)"
-      err "  2. Re-run: curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/dev/install.sh | sudo sh"
+      warn "Package conflict detected (e.g. quickshell vs quickshell-git)."
+      warn "Ignoring the conflict and continuing — the shell may still work if"
+      warn "the conflicting package is already installed. If a command later"
+      warn "fails, resolve the conflict manually and re-run the installer."
     else
-      err "Dependency installation failed (see pacman output above)."
+      warn "Dependency installation reported an error (see output above)."
+      warn "Continuing anyway — some omashell features may be unavailable."
     fi
-    exit $pacman_status
   fi
 fi
 
