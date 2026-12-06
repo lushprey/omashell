@@ -37,7 +37,7 @@ you.
 Run as root on Arch Linux:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/main/install.sh | sudo sh
+curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/master/install.sh | sudo sh
 ```
 
 Or from a local checkout:
