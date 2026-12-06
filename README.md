@@ -1,36 +1,54 @@
-# omashell
+# Omashell
 
-The omashell package provides the Quickshell-based desktop shell for Omarchy-derived distributions. It is a standalone, independent package with no dependency on the Omarchy repository at runtime.
+A fan-made, standalone package that brings the **Omarchy shell** experience to
+any Arch Linux installation, installed via a `curl` installer and removable
+cleanly without leaving leftovers.
 
-## Package Structure
+> **Fan-made project.** Omashell is an unofficial, fan-made extraction of the
+Omarchy shell. It is **not affiliated with or endorsed by the Omarchy
+project**. Upstream Omarchy remains the property of its authors and is licensed
+under the MIT license; see `NOTICE` and `LICENSE`.
 
+## What it is
+
+Omashell installs the Omarchy shell runtime — the Quickshell configuration with
+its widgets, plugins, services and shell-management commands (`omarchy-shell`,
+`omarchy-launch-shell`, `omarchy-restart-shell`, `omarchy-bar`,
+`omarchy-plugin-enable/disable`, …) — on a vanilla Arch system, without
+modifying any upstream Omarchy code.
+
+It is **Hyprland-only** for the shell itself (Quickshell + Hyprland are hard
+dependencies of the upstream shell), but the installer never forces system
+utilities, preinstalled apps, or a session manager on you.
+
+## What it installs
+
+| Where | What |
+|-------|------|
+| `/usr/share/omarshell` | The Omarchy shell tree: `bin/`, `default/`, `shell/`, `config/`, `icons/`, `themes/` |
+| `/usr/bin/omarchy-*` | The shell-management commands |
+| `/etc/omarshell.conf` | `OMARCHY_PATH=/usr/share/omarshell` |
+| `/etc/profile.d/omarshell.sh` | Exports `OMARCHY_PATH` and adds the commands to `PATH` for login/interactive shells |
+| `/etc/environment.d/omarshell.conf` | `OMARCHY_PATH` for systemd user sessions |
+
+`OMARCHY_PATH` is the key environment variable: every shell command reads it to
+find `shell/shell.qml`, `config/omarchy/shell.json`, `default/`, `themes/`, etc.
+
+The installer does **not** touch your `~/.config` files. User configuration
+(`~/.config/omarchy/shell.json`, plugins, themes, toggles) is left entirely to
+you.
+
+## Install
+
+Run as root on Arch Linux:
+
+```sh
+curl -fsSL https://example.com/omashell/install.sh | sudo sh
 ```
-omashell/
-├── bin/
-│   ├── omashell                      # IPC client for the running shell
-│   ├── omashell-launch-shell         # Launch the shell under systemd-cat
-│   ├── omashell-restart-shell        # Restart the shell gracefully
-│   ├── omashell-refresh-shell        # Reset shell.json to defaults
-│   ├── omashell-shell-config         # Shared helpers for shell.json (source only)
-│   ├── omashell-notification-send    # Send desktop notifications
-│   ├── omashell-dock                 # Configure the app dock
-│   ├── omashell-bar                  # Configure the bar and widgets
-│   ├── omashell-menu-keybindings     # Display Hyprland keybindings menu
-│   └── omarchy-*                     # Compatibility wrappers (delegates to omashell-*)
-├── shell/
-│   ├── shell.qml                     # Main shell entry point (reads OMASHELL_PATH)
-│   ├── startup-cover.qml             # First-login startup cover
-│   ├── restart-cover.qml             # Restart transition cover
-│   ├── Commons/                      # Shared QML utilities
-│   ├── Ui/                           # UI components
-│   ├── plugins/                      # First-party plugins (bar, panels, services)
-│   └── services/                     # Service implementations
-└── config/omarchy/
-    └── shell.json                    # Fallback default configuration
-```
 
-## Configuration
+Replace the URL with the actual installer location. From a local checkout:
 
+<<<<<<< HEAD
 The shell reads its configuration from:
 
 1. **OMASHELL_PATH** (primary) — set by the session environment (uwsm)
@@ -54,17 +72,28 @@ Install omashell in one line:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/master/install.sh | bash
+=======
+```sh
+cd Projects/omashell
+sudo ./install.sh
+>>>>>>> cc5aa7a (remade project)
 ```
 
-Or download and run it manually:
+Then open a new login shell (or `source /etc/profile.d/omarshell.sh`) and test:
 
+<<<<<<< HEAD
 ```bash
 curl -fsSL https://raw.githubusercontent.com/lushprey/omashell/master/install.sh -o install.sh
 bash install.sh
+=======
+```sh
+omarchy-shell shell ping
+>>>>>>> cc5aa7a (remade project)
 ```
 
-The installer is idempotent — safe to re-run. It installs omashell to `/opt/omashell/` (overridable with `OMASHELL_PATH`) and exposes the `bin/` directory on PATH by creating symlinks in `/usr/local/bin/` (one per executable in `bin/`). It does not use `/etc/profile.d/omashell.sh`.
+To start the shell inside Hyprland:
 
+<<<<<<< HEAD
 ### Packages and dependencies installed
 
 The installer installs these system packages, depending on your distribution family:
@@ -107,19 +136,51 @@ cd omashell
 # After `git clone` + `cd omashell`, the correct path is `$PWD/omashell`, NOT `$PWD`
 export OMASHELL_PATH="$PWD/omashell"
 quickshell -n -p "$OMASHELL_PATH/shell"
+=======
+```sh
+omarchy-launch-shell
+>>>>>>> cc5aa7a (remade project)
 ```
 
-If you need to build `quickshell` itself from source (when it is not packaged for your distro), build and install Quickshell first, then run the commands above.
+### Environment variables
 
-The shell expects a Hyprland compositor and the Quickshell runtime.
+The installer configures one variable:
 
-## Development
+- **`OMARCHY_PATH=/usr/share/omarshell`** — required. Tells the commands where
+  the shell tree lives.
 
-To run the shell from a development checkout:
+The remaining `OMARCHY_*` variables from Omarchy (`OMARCHY_BOOT_ESP`,
+`OMARCHY_THEMES_PATH`, `OMARCHY_SETS_PATH`, `OMARCHY_OEM_*`, …) are specific to
+Omarchy's full system provisioning / boot / OEM flows. They are **not required
+for the shell runtime** and are intentionally left unset; each command derives
+sensible defaults from `OMARCHY_PATH` when it needs them. Set them manually only
+if you are using those specific subsystems.
 
+<<<<<<< HEAD
 ```bash
 # OMASHELL_PATH must point to the nested inner package directory (the one containing shell/, bin/, config/)
 # If your checkout is at /path/to/omashell (git clone root), the correct path is /path/to/omashell/omashell
 export OMASHELL_PATH=/path/to/omashell/omashell
 quickshell -n -p "$OMASHELL_PATH/shell"
 ```
+=======
+## Uninstall
+
+```sh
+sudo omarshell-uninstall
+```
+
+or, from the checkout:
+
+```sh
+sudo ./uninstall.sh
+```
+
+This removes the shell tree, the `omarchy-*` commands, the `/etc/omarshell*`
+files, and nothing else. Your `~/.config` is never touched.
+
+## License
+
+MIT. See `LICENSE`. Bundled upstream Omarchy code remains under Omarchy's MIT
+license; see `NOTICE`.
+>>>>>>> cc5aa7a (remade project)

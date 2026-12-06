@@ -1,0 +1,14 @@
+NOTICE
+======
+
+Omashell is a fan-made, unofficial extraction of the Omarchy shell runtime.
+It is not affiliated with or endorsed by the Omarchy project.
+
+Omashell bundles an unmodified copy of the Omarchy shell tree
+(bin/, default/, shell/, config/, icons/, themes/), which remains the property
+of the Omarchy project and is licensed under the MIT license.
+
+Omarchy: https://github.com/omacom/omarchy   (MIT license)
+
+The Omashell installer, uninstaller, and packaging are licensed separately
+under the MIT license (see LICENSE).
