@@ -10,6 +10,10 @@
 # Fan-made project: not affiliated with or endorsed by the Omarchy project.
 # Upstream Omarchy is bundled unmodified under its MIT license; see NOTICE.
 
+if [ -z "${BASH_VERSION:-}" ]; then
+  exec bash -s -- "$@"
+fi
+
 set -euo pipefail
 
 # --------------------------------------------------------------------------- install locations
