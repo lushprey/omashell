@@ -167,7 +167,7 @@ if [[ -z $TREE_DIR ]]; then
     TREE_DIR="$SCRIPT_DIR"
   fi
 fi
-if [[ -z $TREE_DIR && -n $TREE_URL && $TREE_URL != "$TREE_URL_DEFAULT" && ! $DRY_RUN ]]; then
+if [[ -z $TREE_DIR && -n $TREE_URL && ! $DRY_RUN ]]; then
   log "no local tree found; downloading from $TREE_URL"
   tmp="$(mktemp -d)"
   run curl -fsSL "$TREE_URL" -o "$tmp/tree.tar.gz"
