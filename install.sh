@@ -135,12 +135,9 @@ DEPS=(quickshell hyprland jq socat inotify-tools util-linux systemd polkit bash 
 if (( DRY_RUN )); then
   note "[dry-run] pacman -Sy --needed ${DEPS[*]}"
 elif [[ -t 0 ]]; then
-  # Interactive terminal: pacman can prompt about conflicts, so the user decides.
-  pacman -Sy --needed "${DEPS[@]}"
-else
-  # Non-interactive (piped via curl | sh): pacman cannot prompt about conflicts.
-  # Run it, show any conflicts as a warning, but keep going — the shell may
-  # still work if the conflicting package is already present.
+  # Interactive terminal: let pacman prompt so the user can resolve a conflict.
+  # Capture the result and keep going on failure instead of hard-exiting —
+  # a package conflict should skip the offending dependency, not abort the install.
   set +e
   pacman_output=$(pacman -Sy --needed "${DEPS[@]}" 2>&1)
   pacman_status=$?
@@ -150,9 +147,29 @@ else
     printf '%s\n' "$pacman_output"
     if printf '%s\n' "$pacman_output" | grep -q "are in conflict"; then
       warn "Package conflict detected (e.g. quickshell vs quickshell-git)."
-      warn "Ignoring the conflict and continuing — the shell may still work if"
-      warn "the conflicting package is already installed. If a command later"
-      warn "fails, resolve the conflict manually and re-run the installer."
+      warn "Skipping the conflicting dependency and continuing — the shell may"
+      warn "still work if the conflicting package is already installed."
+      warn "Resolve the conflict manually and re-run the installer if needed."
+    else
+      warn "Dependency installation reported an error (see output above)."
+      warn "Continuing anyway — some omashell features may be unavailable."
+    fi
+  fi
+else
+  # Non-interactive (piped via curl | sh): pacman cannot prompt about conflicts.
+  # --noconfirm so it never blocks waiting for input on a non-TTY.
+  set +e
+  pacman_output=$(pacman -Sy --needed --noconfirm "${DEPS[@]}" 2>&1)
+  pacman_status=$?
+  set -e
+
+  if (( pacman_status != 0 )); then
+    printf '%s\n' "$pacman_output"
+    if printf '%s\n' "$pacman_output" | grep -q "are in conflict"; then
+      warn "Package conflict detected (e.g. quickshell vs quickshell-git)."
+      warn "Skipping the conflicting dependency and continuing — the shell may"
+      warn "still work if the conflicting package is already installed."
+      warn "Resolve the conflict manually and re-run the installer if needed."
     else
       warn "Dependency installation reported an error (see output above)."
       warn "Continuing anyway — some omashell features may be unavailable."
