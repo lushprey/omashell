@@ -104,9 +104,15 @@ Upstream Omarchy (MIT) is bundled unmodified; see NOTICE.
 
 EOF
 
+# Confirmation: skip when --yes is given, or when stdin is not a TTY
+# (e.g. piped via curl | sh — the user explicitly chose to run it).
 if (( !YES && !DRY_RUN )); then
-  read -rp "Continue with installation? [y/N] " ans
-  [[ ${ans,,} == "y" || ${ans,,} == "yes" ]] || fail "installation cancelled"
+  if [[ -t 0 ]]; then
+    read -rp "Continue with installation? [y/N] " ans
+    [[ ${ans,,} == "y" || ${ans,,} == "yes" ]] || fail "installation cancelled"
+  else
+    log "stdin is not a terminal; proceeding non-interactively"
+  fi
 fi
 
 # --------------------------------------------------------------------------- distro check
