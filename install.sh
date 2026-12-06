@@ -21,7 +21,7 @@ ENV_D="/etc/environment.d/omarshell.conf"
 MANIFEST_DIR="/var/lib/omarshell"
 MANIFEST="$MANIFEST_DIR/install-manifest"
 UNINSTALL_CMD="/usr/bin/omarshell-uninstall"
-TREE_URL_DEFAULT="https://github.com/lushprey/omashell.git"
+TREE_URL_DEFAULT="https://github.com/lushprey/omashell/archive/refs/heads/main.tar.gz"
 
 DRY_RUN=0
 YES=0
